@@ -122,10 +122,11 @@ export type AutoRunConfig = {
   durationSeconds?: number;
   imageModel?: string;
   videoModel?: string;
+  requireApproval?: boolean;
   nextRunAt?: string | null;
   lastRunAt?: string | null;
   lastError?: string;
-  lastStatus?: 'idle' | 'running' | 'success' | 'failed' | 'skipped' | 'video_pending';
+  lastStatus?: 'idle' | 'running' | 'success' | 'failed' | 'skipped' | 'video_pending' | 'awaiting_review';
   runCount?: number;
   lastPostId?: string | null;
 };
@@ -483,7 +484,10 @@ export function useRunAutoNow() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (contextId: string) =>
-      api<{ success: boolean; data: Record<string, unknown> }>(
+      api<{
+        success: boolean;
+        data: { success?: boolean; skipped?: boolean; reason?: string; status?: string };
+      }>(
         `/social-deck/auto-run/${contextId}/run-now`,
         { method: 'POST', body: JSON.stringify({}) },
       ),

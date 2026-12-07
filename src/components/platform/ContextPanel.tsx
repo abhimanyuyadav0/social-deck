@@ -152,6 +152,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
   const [durationSeconds, setDurationSeconds] = useState(8);
   const [imageModel, setImageModel] = useState('gemini-3.1-flash-lite-image');
   const [videoModel, setVideoModel] = useState('veo-3.1-generate-preview');
+  const [requireApproval, setRequireApproval] = useState(false);
 
   useEffect(() => {
     if (!context) return;
@@ -174,6 +175,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
     setDurationSeconds(auto.durationSeconds || 8);
     setImageModel(auto.imageModel || 'gemini-3.1-flash-lite-image');
     setVideoModel(auto.videoModel || 'veo-3.1-generate-preview');
+    setRequireApproval(!!auto.requireApproval);
   }, [auto, isYouTube]);
 
   const saving =
@@ -192,6 +194,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
         topicsText,
         promptHint,
         mediaType: effectiveMediaType,
+        requireApproval,
         ...(effectiveMediaType === 'image' ? { imageModel } : {}),
         ...(effectiveMediaType === 'video' ? { durationSeconds, videoModel } : {}),
       },
@@ -265,6 +268,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
         setDurationSeconds(8);
         setImageModel('gemini-3.1-flash-lite-image');
         setVideoModel('veo-3.1-generate-preview');
+        setRequireApproval(false);
       },
       onError: (e: Error) => toast.error(e.message),
     });
@@ -584,6 +588,22 @@ export default function ContextPanel({ connection }: { connection: Connection })
             />
           </div>
 
+          <label className="flex items-start gap-2.5 pt-3 border-t border-[var(--sd-line-soft)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={requireApproval}
+              onChange={(e) => setRequireApproval(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-purple-600"
+            />
+            <span>
+              <span className="block font-semibold text-sm">Review before publishing</span>
+              <span className="block text-[11px] text-[var(--sd-muted)] mt-0.5">
+                Auto Run saves each post as a draft. Nothing goes out until you publish it from post
+                history. Press Save to apply.
+              </span>
+            </span>
+          </label>
+
           <button type="button" onClick={() => saveAll()} disabled={saving} className="sd-btn sd-btn-primary px-5 py-2.5 text-sm">
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -603,7 +623,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[var(--sd-subtle)]">Last status</dt>
-                <dd className="capitalize">{auto.lastStatus || 'idle'}</dd>
+                <dd className="capitalize">{(auto.lastStatus || 'idle').replace(/_/g, ' ')}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[var(--sd-subtle)]">Runs completed</dt>
@@ -619,7 +639,13 @@ export default function ContextPanel({ connection }: { connection: Connection })
               type="button"
               onClick={() =>
                 runNow.mutate(connection.contextId as string, {
-                  onSuccess: () => toast.success('Generated and published'),
+                  onSuccess: ({ data }) => {
+                    if (data.skipped) toast.error('Auto Run is already running');
+                    else if (data.success === false) toast.error('Publishing failed — see post history');
+                    else if (data.status === 'draft') toast.success('Draft saved — review it in post history');
+                    else if (data.status === 'video_pending') toast.success('Video is generating');
+                    else toast.success('Generated and published');
+                  },
                   onError: (e: Error) => toast.error(e.message),
                 })
               }

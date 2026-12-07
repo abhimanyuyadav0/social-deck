@@ -6,9 +6,6 @@ export interface PostGapOption {
 }
 
 export const POST_GAP_OPTIONS: PostGapOption[] = [
-  { minutes: 1, hours: 1 / 60, label: 'Every 1 min', category: 'minutes' },
-  { minutes: 5, hours: 5 / 60, label: 'Every 5 min', category: 'minutes' },
-  { minutes: 10, hours: 10 / 60, label: 'Every 10 min', category: 'minutes' },
   { minutes: 15, hours: 15 / 60, label: 'Every 15 min', category: 'minutes' },
   { minutes: 30, hours: 30 / 60, label: 'Every 30 min', category: 'minutes' },
   { minutes: 60, hours: 1, label: 'Every 1 hr', category: 'hours' },
