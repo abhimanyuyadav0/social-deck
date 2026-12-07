@@ -577,14 +577,16 @@ export default function ContextPanel({ connection }: { connection: Connection })
           </div>
 
           <div className="space-y-2 pt-1 border-t border-[var(--sd-line-soft)]">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-600" />
-              <p className="font-semibold text-sm">Post gap</p>
-            </div>
             <PostGapSelector
               value={intervalHours}
               onChange={setIntervalHours}
               unit="hours"
+              label={
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-purple-600" />
+                  <p className="font-semibold text-sm">Post gap</p>
+                </div>
+              }
             />
           </div>
 

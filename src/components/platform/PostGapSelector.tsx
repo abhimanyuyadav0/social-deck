@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from 'react';
+
 export interface PostGapOption {
   minutes: number;
   hours: number;
@@ -45,7 +47,8 @@ export interface PostGapSelectorProps {
   disabled?: boolean;
   compact?: boolean;
   className?: string;
-  showCategoryBadges?: boolean;
+  /** Shown on the left of the unit dropdown. */
+  label?: ReactNode;
 }
 
 export default function PostGapSelector({
@@ -55,8 +58,13 @@ export default function PostGapSelector({
   disabled = false,
   compact = false,
   className = '',
-  showCategoryBadges = true,
+  label,
 }: PostGapSelectorProps) {
+  // Follows the saved value (a daily gap shows Days) until the user picks another unit.
+  const [picked, setPicked] = useState<PostGapOption['category'] | null>(null);
+  const minutes = unit === 'hours' ? value * 60 : value;
+  const category = picked ?? (minutes < 60 ? 'minutes' : minutes < 1440 ? 'hours' : 'days');
+
   const isSelected = (opt: PostGapOption) => {
     if (unit === 'hours') {
       return (
@@ -67,48 +75,44 @@ export default function PostGapSelector({
     return opt.minutes === Math.round(value);
   };
 
-  const categories = [
-    { key: 'minutes', label: 'Minutes', items: POST_GAP_OPTIONS.filter((o) => o.category === 'minutes') },
-    { key: 'hours', label: 'Hours', items: POST_GAP_OPTIONS.filter((o) => o.category === 'hours') },
-    { key: 'days', label: 'Days', items: POST_GAP_OPTIONS.filter((o) => o.category === 'days') },
-  ] as const;
-
   return (
     <div className={`space-y-2.5 ${className}`}>
-      {categories.map((cat) => (
-        <div key={cat.key} className="space-y-1.5">
-          {showCategoryBadges && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {cat.label}
-              </span>
-              <div className="h-px flex-1 bg-slate-100" />
-            </div>
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            {cat.items.map((opt) => {
-              const active = isSelected(opt);
-              return (
-                <button
-                  key={opt.minutes}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onChange(unit === 'hours' ? opt.hours : opt.minutes)}
-                  className={`rounded-lg font-medium border transition-all duration-150 disabled:opacity-50 ${
-                    compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
-                  } ${
-                    active
-                      ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-purple-300 hover:bg-purple-50/50 hover:text-purple-700'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+      <div className="flex items-center justify-between gap-3">
+        <div>{label}</div>
+        <select
+          value={category}
+          onChange={(e) => setPicked(e.target.value as PostGapOption['category'])}
+          disabled={disabled}
+          aria-label="Post gap unit"
+          className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-purple-400 disabled:opacity-50"
+        >
+          <option value="minutes">Minutes</option>
+          <option value="hours">Hours</option>
+          <option value="days">Days</option>
+        </select>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {POST_GAP_OPTIONS.filter((o) => o.category === category).map((opt) => {
+          const active = isSelected(opt);
+          return (
+            <button
+              key={opt.minutes}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(unit === 'hours' ? opt.hours : opt.minutes)}
+              className={`rounded-lg font-medium border transition-all duration-150 disabled:opacity-50 ${
+                compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              } ${
+                active
+                  ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-purple-300 hover:bg-purple-50/50 hover:text-purple-700'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

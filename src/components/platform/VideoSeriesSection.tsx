@@ -167,8 +167,8 @@ function SeriesCard({ series, isYouTube }: { series: VideoSeries; isYouTube?: bo
           </p>
           {editingInterval && (
             <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <p className="text-[11px] font-semibold text-slate-700 mb-2">Change post gap:</p>
               <PostGapSelector
+                label={<span className="text-[11px] font-semibold text-slate-700">Change post gap</span>}
                 value={series.intervalMinutes}
                 unit="minutes"
                 compact
@@ -539,16 +539,16 @@ export default function VideoSeriesSection({ connection }: { connection: Connect
         </label>
 
         <div className="block space-y-1.5">
-          <span className="text-xs font-medium text-[var(--sd-muted)]">Post gap</span>
-          <p className="text-[11px] text-[var(--sd-muted)] -mt-1 mb-2">
-            How long to wait between parts on the automatic schedule. You can also publish the
-            next part manually at any time from its card below, ahead of schedule.
-          </p>
           <PostGapSelector
             value={intervalMinutes}
             onChange={setIntervalMinutes}
             unit="minutes"
+            label={<span className="text-xs font-medium text-[var(--sd-muted)]">Post gap</span>}
           />
+          <p className="text-[11px] text-[var(--sd-muted)]">
+            How long to wait between parts on the automatic schedule. You can also publish the
+            next part manually at any time from its card below, ahead of schedule.
+          </p>
         </div>
 
         <button
