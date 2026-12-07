@@ -127,8 +127,8 @@ export default function ContextPanel({ connection }: { connection: Connection })
   ];
   const videoDurationOptions = autoRunData?.data?.videoDurationOptions ?? [8, 15, 22, 29];
   const configs = aiData?.data?.configs ?? [];
-  const defaultAi = configs.find((c) => c.isDefault) ?? configs[0];
-  const isGeminiAi = defaultAi?.provider === 'gemini';
+  // Video always runs on Gemini (Veo), whichever provider is the default.
+  const hasGemini = configs.some((c) => c.provider === 'gemini');
   const isYouTube = connection.type === 'youtube';
   const canGenerateVideo =
     connection.type === 'instagram' ||
@@ -436,11 +436,11 @@ export default function ContextPanel({ connection }: { connection: Connection })
                   </label>
                 )}
                 <label
-                  className={`flex items-center gap-1.5 ${!canGenerateVideo || !isGeminiAi ? 'opacity-50' : 'cursor-pointer'}`}
+                  className={`flex items-center gap-1.5 ${!canGenerateVideo || !hasGemini ? 'opacity-50' : 'cursor-pointer'}`}
                   title={
                     !canGenerateVideo
                       ? 'Video currently publishes to YouTube Shorts, Instagram Reels, or Facebook Page video only'
-                      : !isGeminiAi
+                      : !hasGemini
                         ? 'Video generation needs a Gemini connection — it uses Veo.'
                         : ''
                   }
@@ -449,7 +449,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
                     type="radio"
                     name="auto-media-type"
                     checked={mediaType === 'video'}
-                    disabled={!canGenerateVideo || !isGeminiAi}
+                    disabled={!canGenerateVideo || !hasGemini}
                     onChange={() => setMediaType('video')}
                     className="border-[var(--sd-line)]"
                   />

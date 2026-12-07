@@ -30,6 +30,7 @@ import {
   Search,
   Compass,
   Link2,
+  Cpu,
 } from 'lucide-react';
 import {
   useGoogleBusinessConfig,
@@ -55,7 +56,9 @@ import {
 } from '@/api/services/socialDeck';
 import { GoogleBusinessHelpModal } from '@/components/ConnectorHelpModals';
 
-type TabKey = 'rules' | 'reviews' | 'get-reviews' | 'details';
+import AiSettingsPanel from '@/components/platform/AiSettingsPanel';
+
+type TabKey = 'rules' | 'reviews' | 'get-reviews' | 'details' | 'ai';
 
 export default function GoogleBusinessPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -124,7 +127,11 @@ export default function GoogleBusinessPage() {
   const addLocation = useAddGoogleBusinessLocation();
   const refreshLocation = useRefreshGoogleBusinessLocation();
   const deleteLocation = useDeleteGoogleBusinessLocation();
-  const { refetch: refetchConnections } = useConnections();
+  const { data: connectionsData, refetch: refetchConnections } = useConnections();
+
+  const aiConnection = connectionsData?.data?.connections.find(
+    (c) => c.id === (selectedLocationId || configData?.data?.connectionId),
+  );
 
   // Search & Discovery hooks
   const { data: searchPlacesData, isFetching: isSearchingPlaces } = useSearchGooglePlaces(placeSearchInput);
@@ -840,7 +847,26 @@ export default function GoogleBusinessPage() {
           <MapPin className="w-4 h-4" />
           Listing Profile
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('ai')}
+          className={`pb-3 px-3 font-medium border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'ai'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-[var(--sd-subtle)] hover:text-[var(--sd-ink)]'
+            }`}
+        >
+          <Cpu className="w-4 h-4" />
+          AI Settings
+        </button>
       </div>
+
+      {activeTab === 'ai' &&
+        (aiConnection ? (
+          <AiSettingsPanel key={aiConnection.id} connection={aiConnection} textOnly />
+        ) : (
+          <p className="text-sm text-[var(--sd-subtle)]">Add a location to choose its AI.</p>
+        ))}
 
       {/* TAB 1: AUTO-REPLY RULES */}
       {activeTab === 'rules' && (

@@ -63,7 +63,14 @@ function ProviderPicker({
   );
 }
 
-export default function AiSettingsPanel({ connection }: { connection: Connection }) {
+export default function AiSettingsPanel({
+  connection,
+  textOnly = false,
+}: {
+  connection: Connection;
+  /** For handles that only ever generate text (Google review replies). */
+  textOnly?: boolean;
+}) {
   const { data: contextsData } = useAiContexts();
   const { data: aiConfigsData } = useAiConfigs();
   const createContext = useCreateAiContext();
@@ -93,7 +100,9 @@ export default function AiSettingsPanel({ connection }: { connection: Connection
   const saving = createContext.isPending || updateContext.isPending || setConnectionContext.isPending;
 
   const saveAll = () => {
-    const fields = { textProvider, textModel: textModel.trim(), imageProvider };
+    const fields = textOnly
+      ? { textProvider, textModel: textModel.trim() }
+      : { textProvider, textModel: textModel.trim(), imageProvider };
 
     if (connection.contextId) {
       updateContext.mutate(
@@ -144,8 +153,8 @@ export default function AiSettingsPanel({ connection }: { connection: Connection
       <div>
         <h2 className="sd-display text-lg font-bold text-[var(--sd-ink)]">AI Settings</h2>
         <p className="text-xs text-[var(--sd-muted)] mt-0.5">
-          Choose which linked AI generates text and images for this connection — independent of
-          your{' '}
+          Choose which linked AI generates {textOnly ? 'review replies' : 'text and images'} for this
+          connection — independent of your{' '}
           <Link to="/ai-models" className="text-purple-600 hover:underline">
             AI Models
           </Link>{' '}
@@ -166,7 +175,11 @@ export default function AiSettingsPanel({ connection }: { connection: Connection
         <ProviderPicker
           value={textProvider}
           options={TEXT_PROVIDER_OPTIONS}
-          onChange={(v) => setTextProvider(v as AiProviderChoice)}
+          onChange={(v) => {
+            // A model name only makes sense for the provider it was typed for.
+            if (v !== textProvider) setTextModel('');
+            setTextProvider(v as AiProviderChoice);
+          }}
           connectedSet={connectedSet}
         />
         <div>
@@ -191,55 +204,59 @@ export default function AiSettingsPanel({ connection }: { connection: Connection
         </div>
       </div>
 
-      <div className="sd-card p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="sd-icon-badge w-9 h-9 bg-blue-50 text-blue-700">
-            <ImageIcon className="w-4 h-4" />
+      {!textOnly && (
+        <>
+        <div className="sd-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="sd-icon-badge w-9 h-9 bg-blue-50 text-blue-700">
+              <ImageIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-[var(--sd-ink)]">Image generation</p>
+              <p className="text-xs text-[var(--sd-subtle)]">Uses {resolvedImageLabel}</p>
+            </div>
           </div>
-          <div>
-            <p className="font-semibold text-sm text-[var(--sd-ink)]">Image generation</p>
-            <p className="text-xs text-[var(--sd-subtle)]">Uses {resolvedImageLabel}</p>
-          </div>
+          <ProviderPicker
+            value={imageProvider}
+            options={IMAGE_PROVIDER_OPTIONS}
+            onChange={(v) => setImageProvider(v as Exclude<AiProviderChoice, 'claude'>)}
+            connectedSet={connectedSet}
+          />
+          <p className="text-[11px] text-[var(--sd-subtle)]">
+            Claude can&apos;t generate images, so it isn&apos;t offered here. Pick which image model
+            (e.g. Nano Banana variant) in the <strong>Briefing &amp; Auto Run</strong> tab&apos;s Media
+            section, once one of these providers is connected.
+          </p>
         </div>
-        <ProviderPicker
-          value={imageProvider}
-          options={IMAGE_PROVIDER_OPTIONS}
-          onChange={(v) => setImageProvider(v as Exclude<AiProviderChoice, 'claude'>)}
-          connectedSet={connectedSet}
-        />
-        <p className="text-[11px] text-[var(--sd-subtle)]">
-          Claude can&apos;t generate images, so it isn&apos;t offered here. Pick which image model
-          (e.g. Nano Banana variant) in the <strong>Briefing &amp; Auto Run</strong> tab&apos;s Media
-          section, once one of these providers is connected.
-        </p>
-      </div>
 
-      <div className="sd-card p-5 space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="sd-icon-badge w-9 h-9 bg-emerald-50 text-emerald-700">
-            <Video className="w-4 h-4" />
+        <div className="sd-card p-5 space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="sd-icon-badge w-9 h-9 bg-emerald-50 text-emerald-700">
+              <Video className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-[var(--sd-ink)]">Video generation</p>
+              <p className="text-xs text-[var(--sd-subtle)]">
+                {geminiConnected ? 'Gemini (Veo) is connected' : 'Gemini (Veo) — not connected'}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-semibold text-sm text-[var(--sd-ink)]">Video generation</p>
-            <p className="text-xs text-[var(--sd-subtle)]">
-              {geminiConnected ? 'Gemini (Veo) is connected' : 'Gemini (Veo) — not connected'}
-            </p>
-          </div>
+          <p className="text-[11px] text-[var(--sd-subtle)]">
+            Veo is Gemini-only, so there&apos;s no provider to choose — just{' '}
+            {geminiConnected ? (
+              'keep Gemini connected'
+            ) : (
+              <Link to="/ai-models" className="text-purple-600 hover:underline inline-flex items-center gap-0.5">
+                connect Gemini on AI Models
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            )}
+            . Pick the Veo model and clip length in the <strong>Briefing &amp; Auto Run</strong> tab&apos;s
+            Media section.
+          </p>
         </div>
-        <p className="text-[11px] text-[var(--sd-subtle)]">
-          Veo is Gemini-only, so there&apos;s no provider to choose — just{' '}
-          {geminiConnected ? (
-            'keep Gemini connected'
-          ) : (
-            <Link to="/ai-models" className="text-purple-600 hover:underline inline-flex items-center gap-0.5">
-              connect Gemini on AI Models
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          )}
-          . Pick the Veo model and clip length in the <strong>Briefing &amp; Auto Run</strong> tab&apos;s
-          Media section.
-        </p>
-      </div>
+        </>
+      )}
 
       <button type="button" onClick={saveAll} disabled={saving} className="sd-btn sd-btn-primary px-5 py-2.5 text-sm">
         {saving ? 'Saving…' : 'Save settings'}
