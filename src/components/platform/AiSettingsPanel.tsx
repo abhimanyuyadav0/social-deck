@@ -81,7 +81,7 @@ export default function AiSettingsPanel({
     ? contextsData?.data?.contexts.find((c) => c.id === connection.contextId)
     : undefined;
 
-  const configs = aiConfigsData?.data?.configs ?? [];
+  const configs = (aiConfigsData?.data?.configs ?? []).filter((c) => c.enabled !== false);
   const connectedSet = new Set(configs.map((c) => c.provider));
   const defaultConfig = configs.find((c) => c.isDefault);
   const geminiConnected = connectedSet.has('gemini');

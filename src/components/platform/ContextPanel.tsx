@@ -126,7 +126,7 @@ export default function ContextPanel({ connection }: { connection: Connection })
     'veo-3.1-lite-generate-preview',
   ];
   const videoDurationOptions = autoRunData?.data?.videoDurationOptions ?? [8, 15, 22, 29];
-  const configs = aiData?.data?.configs ?? [];
+  const configs = (aiData?.data?.configs ?? []).filter((c) => c.enabled !== false);
   // Video always runs on Gemini (Veo), whichever provider is the default.
   const hasGemini = configs.some((c) => c.provider === 'gemini');
   const isYouTube = connection.type === 'youtube';

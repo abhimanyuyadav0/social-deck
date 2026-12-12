@@ -15,6 +15,8 @@ import FacebookPagesPage from '@/pages/FacebookPagesPage';
 import FacebookDetailPage from '@/pages/FacebookDetailPage';
 import YouTubeChannelsPage from '@/pages/YouTubeChannelsPage';
 import YouTubeDetailPage from '@/pages/YouTubeDetailPage';
+import CommunityAccountsPage from '@/pages/CommunityAccountsPage';
+import CommunityDetailPage from '@/pages/CommunityDetailPage';
 import AiModelsPage from '@/pages/AiModelsPage';
 import DocsPage from '@/pages/DocsPage';
 
@@ -43,7 +45,8 @@ export default function App() {
           <Route path="facebook/:connectionId" element={<FacebookDetailPage />} />
           <Route path="youtube" element={<YouTubeChannelsPage />} />
           <Route path="youtube/:connectionId" element={<YouTubeDetailPage />} />
-          <Route path="community" element={<PlatformPage type="community" />} />
+          <Route path="community" element={<CommunityAccountsPage />} />
+          <Route path="community/:connectionId" element={<CommunityDetailPage />} />
           <Route path="ai-models" element={<AiModelsPage />} />
           <Route path="docs" element={<DocsPage />} />
         </Route>

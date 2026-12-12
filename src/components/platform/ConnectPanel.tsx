@@ -70,7 +70,7 @@ const HELP_MODALS = {
   facebook: FacebookHelpModal,
 };
 
-function ConnectCommunityModal({
+export function ConnectCommunityModal({
   open,
   onClose,
   onSubmit,

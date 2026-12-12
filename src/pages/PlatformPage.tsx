@@ -11,10 +11,9 @@ const CONNECTION_TYPE: Record<PlatformType, string> = {
   facebook: 'facebook',
 };
 
-/** Single-account platform page (LinkedIn/Community). Instagram, Facebook, and YouTube use their
- * own multi-account list + detail pages instead (InstagramAccountsPage/InstagramDetailPage,
- * FacebookPagesPage/FacebookDetailPage, YouTubeChannelsPage/YouTubeDetailPage) since a user can
- * manage several accounts/Pages/channels. */
+/** Single-account platform page (LinkedIn). Instagram, Facebook, YouTube, and Community use
+ * their own multi-account list + detail pages instead since a user can manage several
+ * accounts/Pages/channels. */
 export default function PlatformPage({ type }: { type: PlatformType }) {
   const { data, isLoading } = useConnections();
 

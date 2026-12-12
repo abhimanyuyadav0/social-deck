@@ -58,6 +58,7 @@ export function apiUploadWithProgress<T>(
   path: string,
   formData: FormData,
   onProgress?: (percent: number) => void,
+  method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
   const url = path.startsWith('http')
     ? path
@@ -67,7 +68,7 @@ export function apiUploadWithProgress<T>(
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
+    xhr.open(method, url);
     xhr.setRequestHeader('X-Client', 'social-deck');
     if (authValue) xhr.setRequestHeader('Authorization', `Bearer ${authValue}`);
 

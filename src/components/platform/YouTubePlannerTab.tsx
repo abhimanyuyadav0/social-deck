@@ -201,6 +201,7 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
           },
         );
       } else {
+        setUploadProgress(videoFile ? 0 : null);
         updatePost.mutate(
           {
             postId: editingId,
@@ -208,30 +209,36 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
             description,
             tags: parsedTags,
             videoUrl: videoUrl.trim() || null,
+            file: videoFile,
             privacyStatus: isFutureSchedule ? 'private' : privacyStatus,
             scheduledAt: isoPublishAt,
             publishAt: isFutureSchedule ? isoPublishAt : null,
+            onProgress: (pct) => setUploadProgress(pct),
           },
           {
             onSuccess: () => {
               toast.success('Planned post updated');
+              setUploadProgress(null);
               resetForm();
             },
-            onError: (e: Error) => toast.error(e.message),
+            onError: (e: Error) => {
+              setUploadProgress(null);
+              toast.error(e.message);
+            },
           },
         );
       }
       return;
     }
 
-    setUploadProgress(publishNow && videoFile ? 0 : null);
+    setUploadProgress(videoFile ? 0 : null);
     createPost.mutate(
       {
         title: title.trim(),
         description,
         tags: parsedTags,
         videoUrl: videoUrl.trim() || undefined,
-        file: publishNow ? videoFile : null,
+        file: videoFile,
         privacyStatus: isFutureSchedule ? 'private' : privacyStatus,
         scheduledAt: isoPublishAt,
         publishAt: isFutureSchedule ? isoPublishAt : null,

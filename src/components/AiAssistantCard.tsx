@@ -5,7 +5,7 @@ import { AI_PROVIDER_INFO } from '@/components/ai/providerMeta';
 
 export default function AiAssistantCard() {
   const { data } = useAiConfigs();
-  const configs = data?.data?.configs ?? [];
+  const configs = (data?.data?.configs ?? []).filter((c) => c.enabled !== false);
   const defaultConfig = configs.find((c) => c.isDefault) ?? configs[0];
 
   return (

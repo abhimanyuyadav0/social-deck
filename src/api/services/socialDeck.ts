@@ -83,6 +83,8 @@ export type AiConfig = {
   keyPrefix?: string;
   /** The one provider Compose/Auto Run actually call when several are linked. */
   isDefault?: boolean;
+  /** False when temporarily disabled by the user on the AI Models page. */
+  enabled?: boolean;
   connectedAt?: string;
   lastUsedAt?: string;
 };
@@ -358,6 +360,22 @@ export function useSetDefaultAi() {
       api<{ success: boolean; data: { ai: AiConfig } }>(`/social-deck/ai/${provider}/default`, {
         method: 'PUT',
       }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.ai }),
+  });
+}
+
+/** Temporarily disable or re-enable a connected AI provider without removing its API key. */
+export function useToggleAiEnabled() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ provider, enabled }: { provider: AiProvider; enabled: boolean }) =>
+      api<{ success: boolean; message: string; data: { ai: AiConfig } }>(
+        `/social-deck/ai/${provider}/enabled`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ enabled }),
+        },
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.ai }),
   });
 }
@@ -1162,26 +1180,44 @@ export function useCreateYouTubePost(connectionId: string) {
 export function useUpdateYouTubePost(connectionId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      postId,
-      ...body
-    }: {
+    mutationFn: async (input: {
       postId: string;
       title?: string;
       description?: string;
       tags?: string[];
       videoUrl?: string | null;
+      file?: File | null;
       privacyStatus?: YouTubePrivacyStatus;
       scheduledAt?: string | null;
       publishAt?: string | null;
       markAsPosted?: boolean;
       externalUrl?: string;
       externalId?: string;
-    }) =>
-      api<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
+      onProgress?: (pct: number) => void;
+    }) => {
+      const { postId, file, onProgress, ...body } = input;
+      if (file) {
+        const fd = new FormData();
+        fd.append('file', file);
+        if (body.title !== undefined) fd.append('title', body.title);
+        if (body.description !== undefined) fd.append('description', body.description);
+        if (body.tags?.length) fd.append('tags', JSON.stringify(body.tags));
+        if (body.privacyStatus) fd.append('privacyStatus', body.privacyStatus);
+        if (body.scheduledAt) fd.append('scheduledAt', body.scheduledAt);
+        if (body.publishAt) fd.append('publishAt', body.publishAt);
+        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
+          `/social-deck/connections/${connectionId}/youtube/posts/${postId}`,
+          fd,
+          onProgress,
+          'PUT',
+        );
+      }
+
+      return api<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
         `/social-deck/connections/${connectionId}/youtube/posts/${postId}`,
         { method: 'PUT', body: JSON.stringify(body) },
-      ),
+      );
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-posts', connectionId] });
       qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });

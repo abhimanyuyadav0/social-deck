@@ -91,7 +91,7 @@ export default function Layout() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const { data: aiData } = useAiConfigs();
-  const configs = aiData?.data?.configs ?? [];
+  const configs = (aiData?.data?.configs ?? []).filter((c) => c.enabled !== false);
   const defaultAi = configs.find((c) => c.isDefault) ?? configs[0];
 
   useEffect(() => {

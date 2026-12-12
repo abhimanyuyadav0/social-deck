@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'glintly-ui';
 import { Key, Plus, Trash2, Copy, Check, Terminal } from 'lucide-react';
 import { baseUrl } from '@/config';
+import type { PlatformType } from '@/components/platform/ConnectPanel';
 import {
   type Connection,
   useChannelApiKeys,
@@ -9,7 +10,75 @@ import {
   useRevokeChannelApiKey,
 } from '@/api/services/socialDeck';
 
-export default function YouTubeApiKeysTab({ connection }: { connection: Connection }) {
+const SAMPLE_PREFIX: Record<PlatformType, string> = {
+  youtube: 'sd_yt_your_channel_api_key',
+  facebook: 'sd_fb_your_page_api_key',
+  instagram: 'sd_ig_your_account_api_key',
+  community: 'sd_cm_your_account_api_key',
+  linkedin: 'sd_li_your_account_api_key',
+};
+
+function buildCurlExample(type: PlatformType, apiBase: string, sampleKey: string, ytBase: string) {
+  if (type === 'youtube') {
+    return `# 1. Get channel info & list calendar posts
+curl -H "x-api-key: ${sampleKey}" "${ytBase}/channel"
+curl -H "x-api-key: ${sampleKey}" "${ytBase}/posts?month=2026-12"
+
+# 2. Upload a local video file (with privacyStatus + optional publishAt)
+curl -X POST "${ytBase}/posts" \\
+  -H "x-api-key: ${sampleKey}" \\
+  -F "file=@./export.mp4" \\
+  -F "title=My Video Title" \\
+  -F "description=Video description" \\
+  -F "tags=shorts,demo" \\
+  -F "privacyStatus=private" \\
+  -F "publishNow=true"
+
+# 3. Fetch views, likes & comments analytics
+curl -H "x-api-key: ${sampleKey}" "${ytBase}/analytics"`;
+  }
+
+  if (type === 'instagram') {
+    return `# 1. Get channel info & list posts
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts"
+
+# 2. Publish an image post (Instagram requires an image or video)
+curl -X POST "${apiBase}/posts" \\
+  -H "x-api-key: ${sampleKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"New Launch","content":"Check out our latest update!","images":["https://example.com/photo.jpg"],"publishNow":true}'`;
+  }
+
+  if (type === 'community') {
+    return `# 1. Get channel info & list posts
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
+
+# 2. Publish an article/post to Community
+curl -X POST "${apiBase}/posts" \\
+  -H "x-api-key: ${sampleKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"Build Log #1","content":"Full markdown post body","category":"Technology","tags":["ai","dev"],"publishNow":true}'`;
+  }
+
+  return `# 1. Get channel info & list posts
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts"
+
+# 2. Publish a post (text or with image URL / multipart file)
+curl -X POST "${apiBase}/posts" \\
+  -H "x-api-key: ${sampleKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"Announcement","content":"Sharing a quick update from our app!","publishNow":true}'`;
+}
+
+export default function ChannelApiKeysTab({
+  connection,
+  type,
+}: {
+  connection: Connection;
+  type: PlatformType;
+}) {
   const { data, isLoading } = useChannelApiKeys(connection.id);
   const createKey = useCreateChannelApiKey(connection.id);
   const revokeKey = useRevokeChannelApiKey(connection.id);
@@ -19,7 +88,8 @@ export default function YouTubeApiKeysTab({ connection }: { connection: Connecti
   const [copiedKey, setCopiedKey] = useState(false);
 
   const apiKeys = data?.data?.apiKeys ?? [];
-  const apiBase = `${baseUrl.replace(/\/$/, '')}/social-deck/v1/youtube`;
+  const channelApiBase = `${baseUrl.replace(/\/$/, '')}/social-deck/v1/channel`;
+  const ytApiBase = `${baseUrl.replace(/\/$/, '')}/social-deck/v1/youtube`;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +115,8 @@ export default function YouTubeApiKeysTab({ connection }: { connection: Connecti
     setTimeout(() => setCopiedKey(false), 1800);
   };
 
-  const sampleKey = newRawKey || 'sd_yt_your_channel_api_key';
+  const sampleKey = newRawKey || SAMPLE_PREFIX[type];
+  const activeEndpointBase = type === 'youtube' ? ytApiBase : channelApiBase;
 
   return (
     <div className="space-y-6">
@@ -53,10 +124,10 @@ export default function YouTubeApiKeysTab({ connection }: { connection: Connecti
         <div>
           <h2 className="font-bold text-sm text-[var(--sd-ink)] flex items-center gap-2">
             <Key className="w-4 h-4 text-indigo-600" />
-            Channel API Keys for {connection.config?.youtubeChannelTitle || connection.name}
+            Channel API Keys for {connection.name}
           </h2>
           <p className="text-xs text-[var(--sd-muted)] mt-1">
-            Each key is scoped strictly to this YouTube channel. External apps (like Workbench or scripts) can plan, upload, and fetch analytics using this key.
+            Each key is scoped strictly to this connection. External apps or scripts can read, save, and publish posts to this channel using its API key.
           </p>
         </div>
 
@@ -142,7 +213,7 @@ export default function YouTubeApiKeysTab({ connection }: { connection: Connecti
       <div className="sd-card p-5 space-y-3">
         <h3 className="font-bold text-sm text-[var(--sd-ink)] flex items-center gap-2">
           <Terminal className="w-4 h-4 text-slate-600" />
-          External App Integration ({apiBase})
+          External App Integration ({activeEndpointBase})
         </h3>
         <p className="text-xs text-[var(--sd-muted)]">
           Authenticate with header <code className="text-indigo-700">x-api-key: {sampleKey}</code> (or{' '}
@@ -150,28 +221,7 @@ export default function YouTubeApiKeysTab({ connection }: { connection: Connecti
         </p>
 
         <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] overflow-x-auto leading-relaxed">
-{`# 1. Get channel info & list calendar posts
-curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
-curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts?month=2026-12"
-
-# 2. Upload a local video file (with privacyStatus + optional publishAt)
-curl -X POST "${apiBase}/posts" \\
-  -H "x-api-key: ${sampleKey}" \\
-  -F "file=@./export.mp4" \\
-  -F "title=My Video Title" \\
-  -F "description=Video description" \\
-  -F "tags=shorts,demo" \\
-  -F "privacyStatus=private" \\
-  -F "publishNow=true"
-
-# 3. Create a planned post (or pass videoUrl + publishNow=true in JSON)
-curl -X POST "${apiBase}/posts" \\
-  -H "x-api-key: ${sampleKey}" \\
-  -H "Content-Type: application/json" \\
-  -d '{"title":"Scheduled Video","description":"...","privacyStatus":"private","publishAt":"2026-12-20T10:00:00Z"}'
-
-# 4. Fetch views, likes & comments analytics
-curl -H "x-api-key: ${sampleKey}" "${apiBase}/analytics"`}
+          {buildCurlExample(type, channelApiBase, sampleKey, ytApiBase)}
         </pre>
       </div>
     </div>

@@ -14,6 +14,7 @@ import {
   Video,
   Image as ImageIcon,
   FileText,
+  Power,
 } from 'lucide-react';
 import {
   useAiConfigs,
@@ -21,6 +22,7 @@ import {
   useConnectAi,
   useDisconnectAi,
   useSetDefaultAi,
+  useToggleAiEnabled,
 } from '@/api/services/socialDeck';
 import type { AiConfig, AiProvider } from '@/api/services/socialDeck';
 import { AI_PROVIDER_INFO, AI_PROVIDER_ORDER } from '@/components/ai/providerMeta';
@@ -115,7 +117,9 @@ function ProviderCard({
   onUpdateKey,
   onDisconnect,
   onSetDefault,
+  onToggleEnabled,
   settingDefault,
+  togglingEnabled,
 }: {
   provider: AiProvider;
   config?: AiConfig;
@@ -123,15 +127,20 @@ function ProviderCard({
   onUpdateKey: () => void;
   onDisconnect: () => void;
   onSetDefault: () => void;
+  onToggleEnabled: () => void;
   settingDefault: boolean;
+  togglingEnabled: boolean;
 }) {
   const info = AI_PROVIDER_INFO[provider];
   const theme = PROVIDER_THEMES[provider];
   const connected = !!config?.connected;
+  const isEnabled = connected && config?.enabled !== false;
 
   return (
     <div
-      className={`sd-card sd-card-hover p-6 flex flex-col justify-between gap-5 relative overflow-hidden ${theme.border}`}
+      className={`sd-card sd-card-hover p-6 flex flex-col justify-between gap-5 relative overflow-hidden ${theme.border} ${
+        connected && !isEnabled ? 'opacity-75 bg-slate-50/70' : ''
+      }`}
     >
       {/* Subtle brand ambient glow */}
       <div
@@ -147,7 +156,7 @@ function ProviderCard({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-bold text-base text-slate-900">{info.label}</h3>
-                {config?.isDefault && (
+                {isEnabled && config?.isDefault && (
                   <span className="sd-badge bg-indigo-50 text-indigo-700 border-indigo-200">
                     <Star className="w-2.5 h-2.5 fill-current" />
                     Default Engine
@@ -155,16 +164,27 @@ function ProviderCard({
                 )}
               </div>
               <p className="text-[11px] text-slate-400 font-medium">
-                {connected ? 'Key verified & active' : 'Not configured'}
+                {!connected
+                  ? 'Not configured'
+                  : isEnabled
+                    ? 'Key verified & active'
+                    : 'Key saved · Disabled'}
               </p>
             </div>
           </div>
 
-          {connected && !config?.isDefault && (
-            <span className="sd-badge bg-emerald-50 text-emerald-700 border-emerald-200">
-              <span className="sd-pulse-dot bg-emerald-500" />
-              Connected
+          {connected && !isEnabled ? (
+            <span className="sd-badge bg-slate-100 text-slate-600 border-slate-200">
+              Disabled
             </span>
+          ) : (
+            connected &&
+            !config?.isDefault && (
+              <span className="sd-badge bg-emerald-50 text-emerald-700 border-emerald-200">
+                <span className="sd-pulse-dot bg-emerald-500" />
+                Connected
+              </span>
+            )
           )}
         </div>
 
@@ -197,7 +217,7 @@ function ProviderCard({
       <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 mt-auto relative z-10">
         {connected ? (
           <>
-            {!config?.isDefault && (
+            {isEnabled && !config?.isDefault && (
               <button
                 type="button"
                 onClick={onSetDefault}
@@ -207,6 +227,19 @@ function ProviderCard({
                 Set as default
               </button>
             )}
+            <button
+              type="button"
+              onClick={onToggleEnabled}
+              disabled={togglingEnabled}
+              className={`sd-btn px-3 py-1.5 text-xs inline-flex items-center gap-1.5 ${
+                isEnabled
+                  ? 'sd-btn-secondary text-amber-700 hover:bg-amber-50 border-amber-200'
+                  : 'sd-btn-primary'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+              {isEnabled ? 'Disable' : 'Enable'}
+            </button>
             <button
               type="button"
               onClick={onUpdateKey}
@@ -395,6 +428,7 @@ export default function AiModelsPage() {
   const connectAi = useConnectAi();
   const disconnectAi = useDisconnectAi();
   const setDefaultAi = useSetDefaultAi();
+  const toggleAiEnabled = useToggleAiEnabled();
 
   const [connectModal, setConnectModal] = useState<{
     provider: AiProvider;
@@ -404,9 +438,10 @@ export default function AiModelsPage() {
 
   const configs = data?.data?.configs ?? [];
   const configByProvider = new Map(configs.map((c) => [c.provider, c]));
-  const defaultConfig = configs.find((c) => c.isDefault);
+  const enabledConfigs = configs.filter((c) => c.enabled !== false);
+  const defaultConfig = enabledConfigs.find((c) => c.isDefault);
   const hasAnyConnected = configs.length > 0;
-  const geminiConnected = configByProvider.has('gemini');
+  const geminiConnected = configByProvider.get('gemini')?.enabled !== false && configByProvider.has('gemini');
 
   const { data: usageData } = useAiUsage(hasAnyConnected);
   const usage = usageData?.data?.usage;
@@ -475,24 +510,41 @@ export default function AiModelsPage() {
 
       {/* Provider Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {AI_PROVIDER_ORDER.map((provider) => (
-          <ProviderCard
-            key={provider}
-            provider={provider}
-            config={configByProvider.get(provider)}
-            onConnect={() => setConnectModal({ provider, isReconnect: false })}
-            onUpdateKey={() => setConnectModal({ provider, isReconnect: true })}
-            onDisconnect={() => setConfirmDisconnect(provider)}
-            onSetDefault={() =>
-              setDefaultAi.mutate(provider, {
-                onSuccess: () =>
-                  toast.success(`${AI_PROVIDER_INFO[provider].label} is now your default AI engine`),
-                onError: (e: Error) => toast.error(e.message),
-              })
-            }
-            settingDefault={setDefaultAi.isPending}
-          />
-        ))}
+        {AI_PROVIDER_ORDER.map((provider) => {
+          const cfg = configByProvider.get(provider);
+          const nextEnabled = cfg?.enabled === false;
+          return (
+            <ProviderCard
+              key={provider}
+              provider={provider}
+              config={cfg}
+              onConnect={() => setConnectModal({ provider, isReconnect: false })}
+              onUpdateKey={() => setConnectModal({ provider, isReconnect: true })}
+              onDisconnect={() => setConfirmDisconnect(provider)}
+              onSetDefault={() =>
+                setDefaultAi.mutate(provider, {
+                  onSuccess: () =>
+                    toast.success(`${AI_PROVIDER_INFO[provider].label} is now your default AI engine`),
+                  onError: (e: Error) => toast.error(e.message),
+                })
+              }
+              onToggleEnabled={() =>
+                toggleAiEnabled.mutate(
+                  { provider, enabled: nextEnabled },
+                  {
+                    onSuccess: () =>
+                      toast.success(
+                        `${AI_PROVIDER_INFO[provider].label} ${nextEnabled ? 'enabled' : 'disabled'}`,
+                      ),
+                    onError: (e: Error) => toast.error(e.message),
+                  },
+                )
+              }
+              settingDefault={setDefaultAi.isPending}
+              togglingEnabled={toggleAiEnabled.isPending}
+            />
+          );
+        })}
       </div>
 
       {/* Dedicated Gemini Quota & Rate Limit Advisor */}
