@@ -98,6 +98,16 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [manualLink, setManualLink] = useState('');
 
+  const selectedPost = editingId ? posts.find((p) => p.id === editingId) ?? null : null;
+  const isPublished = selectedPost?.status === 'published';
+  const publishedResult = selectedPost?.results?.find(
+    (r) => r.connectionId === connection.id && r.status === 'published',
+  );
+  const publishedVideoUrl = publishedResult?.externalUrl || '';
+  const publishedStudioUrl = publishedResult?.externalId
+    ? `https://studio.youtube.com/video/${publishedResult.externalId}/edit`
+    : '';
+
   const studioUrl = connection.config?.youtubeChannelId
     ? `https://studio.youtube.com/channel/${connection.config.youtubeChannelId}`
     : 'https://studio.youtube.com';
@@ -399,7 +409,11 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
       <div className="sd-card p-5 space-y-4 h-fit">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm text-[var(--sd-ink)]">
-            {editingId ? 'Edit Planned Post' : 'Plan or Upload Video'}
+            {isPublished
+              ? 'Published Video'
+              : editingId
+                ? 'Edit Planned Post'
+                : 'Plan or Upload Video'}
           </h3>
           {editingId && (
             <button
@@ -412,6 +426,47 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
           )}
         </div>
 
+        {isPublished && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                Already uploaded to YouTube
+              </span>
+              <span className="sd-badge bg-white text-emerald-800 border-emerald-200 capitalize">
+                {selectedPost?.privacyStatus || 'private'}
+              </span>
+            </div>
+            <p className="text-[11px] text-emerald-900/80 leading-relaxed">
+              The video is stored on YouTube (not on Social Deck). To update its title, description, or visibility, edit it in YouTube Studio.
+            </p>
+            {(publishedVideoUrl || publishedStudioUrl) && (
+              <div className="flex flex-wrap gap-2 pt-0.5">
+                {publishedVideoUrl && (
+                  <a
+                    href={publishedVideoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="sd-btn sd-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1 bg-white"
+                  >
+                    Watch on YouTube <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {publishedStudioUrl && (
+                  <a
+                    href={publishedStudioUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="sd-btn sd-btn-primary px-2.5 py-1 text-xs inline-flex items-center gap-1"
+                  >
+                    Edit in YouTube Studio <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="space-y-3">
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -421,9 +476,12 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
             <input
               type="text"
               value={title}
+              readOnly={isPublished}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Video title"
-              className="w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm"
+              className={`w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm ${
+                isPublished ? 'bg-slate-50 text-slate-600' : ''
+              }`}
             />
           </div>
 
@@ -435,9 +493,12 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
             <textarea
               rows={3}
               value={description}
+              readOnly={isPublished}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Video description…"
-              className="w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm"
+              className={`w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm ${
+                isPublished ? 'bg-slate-50 text-slate-600' : ''
+              }`}
             />
           </div>
 
@@ -451,142 +512,153 @@ export default function YouTubePlannerTab({ connection }: { connection: Connecti
             <input
               type="text"
               value={tagsText}
+              readOnly={isPublished}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="shorts, tutorial, ai"
-              className="w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm"
+              className={`w-full px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm ${
+                isPublished ? 'bg-slate-50 text-slate-600' : ''
+              }`}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
-                Privacy
-              </label>
-              <select
-                value={isFutureSchedule ? 'private' : privacyStatus}
-                disabled={isFutureSchedule}
-                onChange={(e) => setPrivacyStatus(e.target.value as YouTubePrivacyStatus)}
-                className="w-full px-2.5 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs bg-white"
-              >
-                <option value="private">Private</option>
-                <option value="unlisted">Unlisted</option>
-                <option value="public">Public</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
-                Schedule / Publish At
-              </label>
-              <input
-                type="datetime-local"
-                value={publishAtLocal}
-                onChange={(e) => setPublishAtLocal(e.target.value)}
-                className="w-full px-2 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs"
-              />
-            </div>
-          </div>
+          {!isPublished && (
+            <>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
+                    Privacy
+                  </label>
+                  <select
+                    value={isFutureSchedule ? 'private' : privacyStatus}
+                    disabled={isFutureSchedule}
+                    onChange={(e) => setPrivacyStatus(e.target.value as YouTubePrivacyStatus)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs bg-white"
+                  >
+                    <option value="private">Private</option>
+                    <option value="unlisted">Unlisted</option>
+                    <option value="public">Public</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
+                    Schedule / Publish At
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={publishAtLocal}
+                    onChange={(e) => setPublishAtLocal(e.target.value)}
+                    className="w-full px-2 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs"
+                  />
+                </div>
+              </div>
 
-          <p className="text-[11px] text-slate-500 flex items-start gap-1.5 bg-slate-50 p-2 rounded-lg">
-            {privacyStatus === 'private' || isFutureSchedule ? (
-              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
-            ) : privacyStatus === 'unlisted' ? (
-              <EyeOff className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
-            ) : (
-              <Globe className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-500" />
-            )}
-            <span>
-              {isFutureSchedule
-                ? 'Scheduled uploads use YouTube publishAt (YouTube keeps it private until that time).'
-                : 'Defaults to Private. Unaudited Google Cloud projects may be locked to private by YouTube.'}
-            </span>
-          </p>
-
-          <div>
-            <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
-              Video file (for direct upload) or URL
-            </label>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-xs file:font-semibold"
-            />
-            {videoFile && (
-              <p className="text-[11px] text-slate-500 mt-1 truncate">
-                Selected: {videoFile.name} ({Math.round(videoFile.size / 1024 / 1024)} MB)
+              <p className="text-[11px] text-slate-500 flex items-start gap-1.5 bg-slate-50 p-2 rounded-lg">
+                {privacyStatus === 'private' || isFutureSchedule ? (
+                  <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
+                ) : privacyStatus === 'unlisted' ? (
+                  <EyeOff className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
+                ) : (
+                  <Globe className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-500" />
+                )}
+                <span>
+                  {isFutureSchedule
+                    ? 'Scheduled uploads use YouTube publishAt (YouTube keeps it private until that time).'
+                    : 'Defaults to Private. Unaudited Google Cloud projects may be locked to private by YouTube.'}
+                </span>
               </p>
-            )}
-            <input
-              type="url"
-              value={videoUrl}
-              onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="Or https://... video URL"
-              className="w-full mt-2 px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs"
-            />
-          </div>
 
-          {uploadProgress !== null && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-[11px] font-semibold text-indigo-600">
-                <span>Uploading video…</span>
-                <span>{uploadProgress}%</span>
-              </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full bg-indigo-600 transition-all duration-150"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleSave(false)}
-              className="sd-btn sd-btn-secondary flex-1 py-2 text-xs"
-            >
-              {editingId ? 'Save Changes' : 'Save Planned'}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleSave(true)}
-              className="sd-btn sd-btn-primary flex-1 py-2 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              {publishPost.isPending || createPost.isPending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Upload className="w-3.5 h-3.5" />
-              )}
-              Upload to YouTube
-            </button>
-          </div>
-
-          {editingId && (
-            <div className="pt-3 border-t border-slate-100 space-y-2">
-              <label className="block text-[11px] font-semibold text-[var(--sd-muted)]">
-                Uploaded manually? Paste YouTube link to mark posted:
-              </label>
-              <div className="flex gap-2">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--sd-muted)] mb-1">
+                  Video file (for direct upload) or URL
+                </label>
                 <input
-                  type="text"
-                  value={manualLink}
-                  onChange={(e) => setManualLink(e.target.value)}
-                  placeholder="https://youtube.com/watch?v=..."
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--sd-line-soft)] text-xs"
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+                  className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-xs file:font-semibold"
                 />
+                {videoFile && (
+                  <p className="text-[11px] text-slate-500 mt-1 truncate">
+                    Selected: {videoFile.name} ({Math.round(videoFile.size / 1024 / 1024)} MB)
+                  </p>
+                )}
+                <input
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="Or https://... video URL"
+                  className="w-full mt-2 px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-xs"
+                />
+              </div>
+
+              {uploadProgress !== null && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] font-semibold text-indigo-600">
+                    <span>Uploading video…</span>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-150"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={handleMarkPosted}
-                  className="sd-btn sd-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                  onClick={() => handleSave(false)}
+                  className="sd-btn sd-btn-secondary flex-1 py-2 text-xs"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  Posted
+                  {editingId ? 'Save Changes' : 'Save Planned'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSave(true)}
+                  className="sd-btn sd-btn-primary flex-1 py-2 text-xs inline-flex items-center justify-center gap-1.5"
+                >
+                  {publishPost.isPending || createPost.isPending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  Upload to YouTube
                 </button>
               </div>
+            </>
+          )}
+
+          {editingId && (
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              {!isPublished && (
+                <>
+                  <label className="block text-[11px] font-semibold text-[var(--sd-muted)]">
+                    Uploaded manually? Paste YouTube link to mark posted:
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={manualLink}
+                      onChange={(e) => setManualLink(e.target.value)}
+                      placeholder="https://youtube.com/watch?v=..."
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--sd-line-soft)] text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleMarkPosted}
+                      className="sd-btn sd-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      Posted
+                    </button>
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 disabled={deletePost.isPending}
