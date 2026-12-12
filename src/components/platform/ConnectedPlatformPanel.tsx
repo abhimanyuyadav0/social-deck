@@ -8,6 +8,9 @@ import ContextPanel from '@/components/platform/ContextPanel';
 import AiSettingsPanel from '@/components/platform/AiSettingsPanel';
 import PostHistorySection from '@/components/platform/PostHistorySection';
 import VideoSeriesSection from '@/components/platform/VideoSeriesSection';
+import YouTubePlannerTab from '@/components/platform/YouTubePlannerTab';
+import YouTubeAnalyticsTab from '@/components/platform/YouTubeAnalyticsTab';
+import YouTubeApiKeysTab from '@/components/platform/YouTubeApiKeysTab';
 
 export const PLATFORM_LABEL: Record<PlatformType, string> = {
   linkedin: 'LinkedIn',
@@ -71,6 +74,25 @@ function PlatformTabs({ connection, type }: { connection: Connection; type: Plat
       label: type === 'youtube' ? 'Publish History' : 'Post History',
       content: <PostHistorySection connection={connection} />,
     },
+    ...(type === 'youtube'
+      ? [
+          {
+            id: 'planner',
+            label: 'Calendar & Planner',
+            content: <YouTubePlannerTab connection={connection} />,
+          },
+          {
+            id: 'analytics',
+            label: 'Analytics',
+            content: <YouTubeAnalyticsTab connection={connection} />,
+          },
+          {
+            id: 'api-keys',
+            label: 'API Keys',
+            content: <YouTubeApiKeysTab connection={connection} />,
+          },
+        ]
+      : []),
     ...(type === 'instagram' || type === 'youtube'
       ? [
           {
