@@ -33,7 +33,7 @@ const dataUse = [
   {
     platform: 'YouTube (Google)',
     reason:
-      'OAuth reads your channel’s basic info so we can show which channel is connected. We also request upload permission for a publishing feature that isn’t live yet — today, we don’t upload or change anything on your channel.',
+      'OAuth reads your channel’s basic info and analytics, and grants permission to upload and schedule videos or Shorts you explicitly publish through Social Deck.',
   },
   {
     platform: 'Instagram',
@@ -179,23 +179,13 @@ export default function LandingPage() {
             A Time To Future Pvt. Ltd. product · Separate account from Community / HRMS
           </p>
           <p className="text-xs text-[var(--sd-muted)] mt-2">
-            <a
-              href="https://timetofuture.com/privacy-policy"
-              target="_blank"
-              rel="noreferrer"
-              className="text-purple-600 hover:underline"
-            >
+            <Link to="/privacy-policy" className="text-purple-600 hover:underline">
               Privacy Policy
-            </a>
+            </Link>
             {' · '}
-            <a
-              href="https://timetofuture.com/terms-of-service"
-              target="_blank"
-              rel="noreferrer"
-              className="text-purple-600 hover:underline"
-            >
+            <Link to="/terms-of-service" className="text-purple-600 hover:underline">
               Terms of Service
-            </a>
+            </Link>
           </p>
         </footer>
       </div>

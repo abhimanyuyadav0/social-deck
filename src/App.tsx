@@ -19,6 +19,8 @@ import CommunityAccountsPage from '@/pages/CommunityAccountsPage';
 import CommunityDetailPage from '@/pages/CommunityDetailPage';
 import AiModelsPage from '@/pages/AiModelsPage';
 import DocsPage from '@/pages/DocsPage';
+import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage';
+import TermsOfServicePage from '@/pages/TermsOfServicePage';
 
 export default function App() {
   return (
@@ -28,6 +30,10 @@ export default function App() {
         <Route path="/auth/ttf/callback" element={<SsoCallback />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+        <Route path="/terms" element={<TermsOfServicePage />} />
         <Route
           path="/"
           element={
