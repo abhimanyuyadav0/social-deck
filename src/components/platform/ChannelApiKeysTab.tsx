@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { toast } from 'glintly-ui';
-import { Key, Plus, Trash2, Copy, Check, Terminal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Terminal, ArrowRight } from 'lucide-react';
 import { baseUrl } from '@/config';
 import type { PlatformType } from '@/components/platform/ConnectPanel';
 import {
@@ -9,6 +9,7 @@ import {
   useCreateChannelApiKey,
   useRevokeChannelApiKey,
 } from '@/api/services/socialDeck';
+import ApiKeyManager from '@/components/platform/ApiKeyManager';
 
 const SAMPLE_PREFIX: Record<PlatformType, string> = {
   youtube: 'sd_yt_your_channel_api_key',
@@ -82,134 +83,45 @@ export default function ChannelApiKeysTab({
   const { data, isLoading } = useChannelApiKeys(connection.id);
   const createKey = useCreateChannelApiKey(connection.id);
   const revokeKey = useRevokeChannelApiKey(connection.id);
+  const [rawKey, setRawKey] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
-  const [newRawKey, setNewRawKey] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState(false);
-
-  const apiKeys = data?.data?.apiKeys ?? [];
   const channelApiBase = `${baseUrl.replace(/\/$/, '')}/social-deck/v1/channel`;
   const ytApiBase = `${baseUrl.replace(/\/$/, '')}/social-deck/v1/youtube`;
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    const label = name.trim() || 'External App';
-    createKey.mutate(
-      { name: label },
-      {
-        onSuccess: (res) => {
-          setNewRawKey(res.data.rawKey);
-          setName('');
-          toast.success('Channel API key created');
-        },
-        onError: (err: Error) => toast.error(err.message),
-      },
-    );
-  };
-
-  const copyRawKey = () => {
-    if (!newRawKey) return;
-    navigator.clipboard.writeText(newRawKey);
-    setCopiedKey(true);
-    toast.success('API key copied');
-    setTimeout(() => setCopiedKey(false), 1800);
-  };
-
-  const sampleKey = newRawKey || SAMPLE_PREFIX[type];
+  const sampleKey = rawKey || SAMPLE_PREFIX[type];
   const activeEndpointBase = type === 'youtube' ? ytApiBase : channelApiBase;
 
   return (
     <div className="space-y-6">
-      <div className="sd-card p-5 space-y-4">
-        <div>
-          <h2 className="font-bold text-sm text-[var(--sd-ink)] flex items-center gap-2">
-            <Key className="w-4 h-4 text-indigo-600" />
-            Channel API Keys for {connection.name}
-          </h2>
-          <p className="text-xs text-[var(--sd-muted)] mt-1">
-            Each key is scoped strictly to this connection. External apps or scripts can read, save, and publish posts to this channel using its API key.
-          </p>
-        </div>
-
-        <form onSubmit={handleCreate} className="flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Key label (e.g. Workbench, Automation)"
-            className="flex-1 px-3 py-2 rounded-xl border border-[var(--sd-line-soft)] text-sm"
-          />
-          <button
-            type="submit"
-            disabled={createKey.isPending}
-            className="sd-btn sd-btn-primary px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {createKey.isPending ? 'Creating…' : 'Create API Key'}
-          </button>
-        </form>
-
-        {newRawKey && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
-            <p className="text-xs font-bold text-emerald-900">
-              Save this API key now — it won&apos;t be displayed again:
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 rounded-lg bg-white border border-emerald-200 text-xs font-mono text-emerald-950 break-all">
-                {newRawKey}
-              </code>
-              <button
-                type="button"
-                onClick={copyRawKey}
-                className="sd-btn sd-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1"
-              >
-                {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedKey ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="sd-skeleton h-20" />
-        ) : apiKeys.length === 0 ? (
-          <p className="text-xs text-[var(--sd-muted)]">No API keys created for this channel yet.</p>
-        ) : (
-          <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl">
-            {apiKeys.map((k) => (
-              <div key={k.id} className="p-3.5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--sd-ink)]">{k.name}</p>
-                  <p className="text-xs text-slate-500 font-mono mt-0.5">
-                    {k.keyPrefix}••••••••
-                    {k.lastUsedAt && (
-                      <span className="font-sans ml-2">
-                        · Last used {new Date(k.lastUsedAt).toLocaleString()}
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={revokeKey.isPending}
-                  onClick={() =>
-                    revokeKey.mutate(k.id, {
-                      onSuccess: () => toast.success('API key revoked'),
-                      onError: (err: Error) => toast.error(err.message),
-                    })
-                  }
-                  className="sd-btn sd-btn-ghost text-xs text-red-600 hover:bg-red-50 px-2.5 py-1.5 inline-flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Revoke
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-indigo-950">
+          Want <strong>one API key</strong> to manage &amp; publish across all your connected channels?
+        </span>
+        <Link
+          to="/api-keys"
+          className="font-semibold text-indigo-700 hover:underline inline-flex items-center gap-1"
+        >
+          Manage Master API Keys <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
-      {/* External API Quick Reference */}
+      <ApiKeyManager
+        title={`Channel API Keys for ${connection.name}`}
+        description="Each key is scoped strictly to this connection. External apps or scripts can read, save, and publish posts to this channel using its API key."
+        emptyText="No API keys created for this channel yet."
+        apiKeys={data?.data?.apiKeys ?? []}
+        isLoading={isLoading}
+        creating={createKey.isPending}
+        revoking={revokeKey.isPending}
+        onCreate={async (name) => {
+          const res = await createKey.mutateAsync({ name });
+          return { rawKey: res.data.rawKey };
+        }}
+        onRevoke={async (keyId) => {
+          await revokeKey.mutateAsync(keyId);
+        }}
+        onRawKeyCreated={setRawKey}
+      />
+
       <div className="sd-card p-5 space-y-3">
         <h3 className="font-bold text-sm text-[var(--sd-ink)] flex items-center gap-2">
           <Terminal className="w-4 h-4 text-slate-600" />

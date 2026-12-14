@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Cpu,
   Store,
+  Key,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAiConfigs } from '@/api/services/socialDeck';
@@ -54,6 +55,7 @@ const navSections: NavSection[] = [
     title: 'AI Engine',
     items: [
       { to: '/ai-models', label: 'AI Models', icon: Sparkles, brandColor: '#6366f1', badge: 'Auto' },
+      { to: '/api-keys', label: 'API Keys', icon: Key, brandColor: '#10b981', badge: 'v1' },
     ],
   },
   {
@@ -79,6 +81,7 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith('/youtube')) return 'YouTube Studio';
   if (pathname.startsWith('/community')) return 'Community Hub';
   if (pathname.startsWith('/ai-models')) return 'AI Model Routing';
+  if (pathname.startsWith('/api-keys')) return 'Master API Keys';
   if (pathname.startsWith('/docs')) return 'API & Setup Docs';
   return 'Dashboard';
 }

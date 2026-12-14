@@ -18,6 +18,7 @@ import YouTubeDetailPage from '@/pages/YouTubeDetailPage';
 import CommunityAccountsPage from '@/pages/CommunityAccountsPage';
 import CommunityDetailPage from '@/pages/CommunityDetailPage';
 import AiModelsPage from '@/pages/AiModelsPage';
+import ApiKeysPage from '@/pages/ApiKeysPage';
 import DocsPage from '@/pages/DocsPage';
 import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage';
 import TermsOfServicePage from '@/pages/TermsOfServicePage';
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="community" element={<CommunityAccountsPage />} />
           <Route path="community/:connectionId" element={<CommunityDetailPage />} />
           <Route path="ai-models" element={<AiModelsPage />} />
+          <Route path="api-keys" element={<ApiKeysPage />} />
           <Route path="docs" element={<DocsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

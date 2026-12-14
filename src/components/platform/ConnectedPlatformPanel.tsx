@@ -8,7 +8,7 @@ import ContextPanel from '@/components/platform/ContextPanel';
 import AiSettingsPanel from '@/components/platform/AiSettingsPanel';
 import PostHistorySection from '@/components/platform/PostHistorySection';
 import VideoSeriesSection from '@/components/platform/VideoSeriesSection';
-import YouTubePlannerTab from '@/components/platform/YouTubePlannerTab';
+import ChannelPlannerTab from '@/components/platform/ChannelPlannerTab';
 import YouTubeAnalyticsTab from '@/components/platform/YouTubeAnalyticsTab';
 import ChannelApiKeysTab from '@/components/platform/ChannelApiKeysTab';
 
@@ -74,13 +74,13 @@ function PlatformTabs({ connection, type }: { connection: Connection; type: Plat
       label: type === 'youtube' ? 'Publish History' : 'Post History',
       content: <PostHistorySection connection={connection} />,
     },
+    {
+      id: 'planner',
+      label: 'Calendar & Planner',
+      content: <ChannelPlannerTab connection={connection} type={type} />,
+    },
     ...(type === 'youtube'
       ? [
-          {
-            id: 'planner',
-            label: 'Calendar & Planner',
-            content: <YouTubePlannerTab connection={connection} />,
-          },
           {
             id: 'analytics',
             label: 'Analytics',

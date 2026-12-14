@@ -1057,7 +1057,9 @@ export type YouTubeStudioPost = {
   title: string;
   content: string;
   description: string;
+  images?: string[];
   videoUrl: string | null;
+  category?: string;
   tags: string[];
   status: string;
   scheduledAt: string | null;
@@ -1079,6 +1081,8 @@ export type YouTubeStudioPost = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type ChannelStudioPost = YouTubeStudioPost;
 
 export type YouTubeAnalyticsVideo = {
   videoId: string;
@@ -1120,23 +1124,25 @@ export type ChannelApiKey = {
   createdAt: string;
 };
 
-export function useYouTubePosts(connectionId: string, month?: string) {
+export function useChannelPosts(connectionId: string, month?: string) {
   return useQuery({
-    queryKey: ['social-deck', 'youtube-posts', connectionId, month || 'all'],
+    queryKey: ['social-deck', 'channel-posts', connectionId, month || 'all'],
     queryFn: () =>
-      api<{ success: boolean; data: { posts: YouTubeStudioPost[] } }>(
-        `/social-deck/connections/${connectionId}/youtube/posts${month ? `?month=${encodeURIComponent(month)}` : ''}`,
+      api<{ success: boolean; data: { posts: ChannelStudioPost[] } }>(
+        `/social-deck/connections/${connectionId}/posts${month ? `?month=${encodeURIComponent(month)}` : ''}`,
       ),
     enabled: !!connectionId,
   });
 }
 
-export function useCreateYouTubePost(connectionId: string) {
+export function useCreateChannelPost(connectionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       title: string;
       description?: string;
+      images?: string[];
+      category?: string;
       tags?: string[];
       videoUrl?: string;
       file?: File | null;
@@ -1151,39 +1157,43 @@ export function useCreateYouTubePost(connectionId: string) {
         fd.append('file', input.file);
         fd.append('title', input.title);
         if (input.description !== undefined) fd.append('description', input.description);
+        if (input.images?.length) fd.append('images', JSON.stringify(input.images));
+        if (input.category) fd.append('category', input.category);
         if (input.tags?.length) fd.append('tags', JSON.stringify(input.tags));
         if (input.privacyStatus) fd.append('privacyStatus', input.privacyStatus);
         if (input.scheduledAt) fd.append('scheduledAt', input.scheduledAt);
         if (input.publishAt) fd.append('publishAt', input.publishAt);
         if (input.publishNow) fd.append('publishNow', 'true');
-        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-          `/social-deck/connections/${connectionId}/youtube/posts`,
+        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+          `/social-deck/connections/${connectionId}/posts`,
           fd,
           input.onProgress,
         );
       }
 
       const { onProgress: _ignored, file: _f, ...body } = input;
-      return api<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-        `/social-deck/connections/${connectionId}/youtube/posts`,
+      return api<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+        `/social-deck/connections/${connectionId}/posts`,
         { method: 'POST', body: JSON.stringify(body) },
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-posts', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
       qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
 }
 
-export function useUpdateYouTubePost(connectionId: string) {
+export function useUpdateChannelPost(connectionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       postId: string;
       title?: string;
       description?: string;
+      images?: string[];
+      category?: string;
       tags?: string[];
       videoUrl?: string | null;
       file?: File | null;
@@ -1201,47 +1211,49 @@ export function useUpdateYouTubePost(connectionId: string) {
         fd.append('file', file);
         if (body.title !== undefined) fd.append('title', body.title);
         if (body.description !== undefined) fd.append('description', body.description);
+        if (body.images) fd.append('images', JSON.stringify(body.images));
+        if (body.category) fd.append('category', body.category);
         if (body.tags?.length) fd.append('tags', JSON.stringify(body.tags));
         if (body.privacyStatus) fd.append('privacyStatus', body.privacyStatus);
         if (body.scheduledAt) fd.append('scheduledAt', body.scheduledAt);
         if (body.publishAt) fd.append('publishAt', body.publishAt);
-        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-          `/social-deck/connections/${connectionId}/youtube/posts/${postId}`,
+        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+          `/social-deck/connections/${connectionId}/posts/${postId}`,
           fd,
           onProgress,
           'PUT',
         );
       }
 
-      return api<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-        `/social-deck/connections/${connectionId}/youtube/posts/${postId}`,
+      return api<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+        `/social-deck/connections/${connectionId}/posts/${postId}`,
         { method: 'PUT', body: JSON.stringify(body) },
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-posts', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
       qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
 }
 
-export function useDeleteYouTubePost(connectionId: string) {
+export function useDeleteChannelPost(connectionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (postId: string) =>
       api<{ success: boolean; message: string }>(
-        `/social-deck/connections/${connectionId}/youtube/posts/${postId}`,
+        `/social-deck/connections/${connectionId}/posts/${postId}`,
         { method: 'DELETE' },
       ),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-posts', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
 }
 
-export function usePublishYouTubePost(connectionId: string) {
+export function usePublishChannelPost(connectionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
@@ -1256,15 +1268,15 @@ export function usePublishYouTubePost(connectionId: string) {
         fd.append('file', input.file);
         if (input.privacyStatus) fd.append('privacyStatus', input.privacyStatus);
         if (input.publishAt) fd.append('publishAt', input.publishAt);
-        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-          `/social-deck/connections/${connectionId}/youtube/posts/${input.postId}/publish`,
+        return apiUploadWithProgress<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+          `/social-deck/connections/${connectionId}/posts/${input.postId}/publish`,
           fd,
           input.onProgress,
         );
       }
 
-      return api<{ success: boolean; message: string; data: { post: YouTubeStudioPost } }>(
-        `/social-deck/connections/${connectionId}/youtube/posts/${input.postId}/publish`,
+      return api<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
+        `/social-deck/connections/${connectionId}/posts/${input.postId}/publish`,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -1275,7 +1287,7 @@ export function usePublishYouTubePost(connectionId: string) {
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-posts', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
       qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
@@ -1328,6 +1340,41 @@ export function useRevokeChannelApiKey(connectionId: string) {
       ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'channel-api-keys', connectionId] });
+    },
+  });
+}
+
+export function useAccountApiKeys() {
+  return useQuery({
+    queryKey: ['social-deck', 'account-api-keys'],
+    queryFn: () =>
+      api<{ success: boolean; data: { apiKeys: ChannelApiKey[] } }>('/social-deck/api-keys'),
+  });
+}
+
+export function useCreateAccountApiKey() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string }) =>
+      api<{ success: boolean; message: string; data: { apiKey: ChannelApiKey; rawKey: string } }>(
+        '/social-deck/api-keys',
+        { method: 'POST', body: JSON.stringify(body) },
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['social-deck', 'account-api-keys'] });
+    },
+  });
+}
+
+export function useRevokeAccountApiKey() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (keyId: string) =>
+      api<{ success: boolean; message: string }>(`/social-deck/api-keys/${keyId}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['social-deck', 'account-api-keys'] });
     },
   });
 }
