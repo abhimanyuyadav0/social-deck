@@ -67,17 +67,17 @@ function ConfirmDisconnectModal({
 
 function PlatformTabs({ connection, type }: { connection: Connection; type: PlatformType }) {
   const tabs = [
+    {
+      id: 'planner',
+      label: 'Calendar & Planner',
+      content: <ChannelPlannerTab connection={connection} type={type} />,
+    },
     { id: 'briefing', label: 'Briefing & Auto Run', content: <ContextPanel connection={connection} /> },
     { id: 'settings', label: 'AI Settings', content: <AiSettingsPanel connection={connection} /> },
     {
       id: 'posts',
       label: type === 'youtube' ? 'Publish History' : 'Post History',
       content: <PostHistorySection connection={connection} />,
-    },
-    {
-      id: 'planner',
-      label: 'Calendar & Planner',
-      content: <ChannelPlannerTab connection={connection} type={type} />,
     },
     ...(type === 'youtube'
       ? [
