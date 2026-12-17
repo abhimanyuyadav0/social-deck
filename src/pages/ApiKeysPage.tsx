@@ -109,14 +109,15 @@ export default function ApiKeysPage() {
 {`# 1. Discover all connected Facebook Pages, Instagram accounts, YouTube channels, etc.
 curl -H "x-api-key: ${sampleKey}" "${v1Base}/connections"
 
-# 2. List posts across all channels (or filter with ?connectionId=...)
-curl -H "x-api-key: ${sampleKey}" "${v1Base}/channel/posts"
+# 2. List posts newest-first with cursor paging (or filter by ?connectionId=..., ?clientRef=...)
+curl -H "x-api-key: ${sampleKey}" "${v1Base}/channel/posts?order=newest&limit=20"
+curl -H "x-api-key: ${sampleKey}" "${v1Base}/channel/posts/POST_ID"
 
-# 3. Publish or schedule to a specific channel (pass connectionId) or cross-post (connectionIds)
+# 3. Publish or schedule to a specific channel (pass connectionId, optional clientRef)
 curl -X POST "${v1Base}/channel/posts" \\
   -H "x-api-key: ${sampleKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"connectionId":"${sampleConnId}","title":"Update","content":"Hello from external app!","publishNow":true}'
+  -d '{"connectionId":"${sampleConnId}","title":"Update","content":"Hello from external app!","clientRef":"app-post-1","publishNow":true}'
 
 # 4. Upload to a YouTube channel (also works on /v1/youtube/* with ?connectionId= or -F connectionId=...)
 curl -X POST "${v1Base}/youtube/posts" \\
@@ -124,11 +125,13 @@ curl -X POST "${v1Base}/youtube/posts" \\
   -F "connectionId=${sampleConnId}" \\
   -F "file=@./export.mp4" \\
   -F "title=My Video" \\
+  -F "clientRef=yt-ep-1" \\
   -F "privacyStatus=private" \\
   -F "publishNow=true"
 
-# 5. Fetch YouTube analytics for a specific YouTube channel
-curl -H "x-api-key: ${sampleKey}" "${v1Base}/youtube/analytics?connectionId=${sampleConnId}"`}
+# 5. Fetch analytics: YouTube (/v1/youtube/analytics) or Facebook/Instagram (/v1/channel/analytics)
+curl -H "x-api-key: ${sampleKey}" "${v1Base}/youtube/analytics?connectionId=${sampleConnId}"
+curl -H "x-api-key: ${sampleKey}" "${v1Base}/channel/analytics?connectionId=${sampleConnId}&days=30"`}
         </pre>
       </div>
     </div>

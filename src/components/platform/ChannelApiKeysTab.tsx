@@ -21,17 +21,19 @@ const SAMPLE_PREFIX: Record<PlatformType, string> = {
 
 function buildCurlExample(type: PlatformType, apiBase: string, sampleKey: string, ytBase: string) {
   if (type === 'youtube') {
-    return `# 1. Get channel info & list calendar posts
+    return `# 1. Get channel info & list calendar posts (or newest-first paged)
 curl -H "x-api-key: ${sampleKey}" "${ytBase}/channel"
-curl -H "x-api-key: ${sampleKey}" "${ytBase}/posts?month=2026-12"
+curl -H "x-api-key: ${sampleKey}" "${ytBase}/posts?order=newest&limit=20"
+curl -H "x-api-key: ${sampleKey}" "${ytBase}/posts/POST_ID"
 
-# 2. Upload a local video file (with privacyStatus + optional publishAt)
+# 2. Upload a local video file (with privacyStatus + clientRef + optional publishAt)
 curl -X POST "${ytBase}/posts" \\
   -H "x-api-key: ${sampleKey}" \\
   -F "file=@./export.mp4" \\
   -F "title=My Video Title" \\
   -F "description=Video description" \\
   -F "tags=shorts,demo" \\
+  -F "clientRef=ep-12" \\
   -F "privacyStatus=private" \\
   -F "publishNow=true"
 
@@ -40,37 +42,44 @@ curl -H "x-api-key: ${sampleKey}" "${ytBase}/analytics"`;
   }
 
   if (type === 'instagram') {
-    return `# 1. Get channel info & list posts
+    return `# 1. Get channel info, list newest posts & fetch insights
 curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
-curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts?order=newest&limit=20"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/analytics?days=30"
 
 # 2. Publish an image post (Instagram requires an image or video)
 curl -X POST "${apiBase}/posts" \\
   -H "x-api-key: ${sampleKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"title":"New Launch","content":"Check out our latest update!","images":["https://example.com/photo.jpg"],"publishNow":true}'`;
+  -d '{"title":"New Launch","content":"Check out our latest update!","images":["https://example.com/photo.jpg"],"clientRef":"launch-1","publishNow":true}'`;
   }
 
   if (type === 'community') {
-    return `# 1. Get channel info & list posts
+    return `# 1. Get channel info & list newest posts
 curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts?order=newest&limit=20"
 
 # 2. Publish an article/post to Community
 curl -X POST "${apiBase}/posts" \\
   -H "x-api-key: ${sampleKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"title":"Build Log #1","content":"Full markdown post body","category":"Technology","tags":["ai","dev"],"publishNow":true}'`;
+  -d '{"title":"Build Log #1","content":"Full markdown post body","category":"Technology","tags":["ai","dev"],"clientRef":"log-1","publishNow":true}'`;
   }
 
-  return `# 1. Get channel info & list posts
+  const fbAnalytics =
+    type === 'facebook'
+      ? `\ncurl -H "x-api-key: ${sampleKey}" "${apiBase}/analytics?days=30"`
+      : '';
+
+  return `# 1. Get channel info & list newest posts
 curl -H "x-api-key: ${sampleKey}" "${apiBase}/channel"
-curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts"
+curl -H "x-api-key: ${sampleKey}" "${apiBase}/posts?order=newest&limit=20"${fbAnalytics}
 
 # 2. Publish a post (text or with image URL / multipart file)
 curl -X POST "${apiBase}/posts" \\
   -H "x-api-key: ${sampleKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"title":"Announcement","content":"Sharing a quick update from our app!","publishNow":true}'`;
+  -d '{"title":"Announcement","content":"Sharing a quick update from our app!","clientRef":"post-1","publishNow":true}'`;
 }
 
 export default function ChannelApiKeysTab({

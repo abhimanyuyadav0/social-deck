@@ -9,7 +9,7 @@ import AiSettingsPanel from '@/components/platform/AiSettingsPanel';
 import PostHistorySection from '@/components/platform/PostHistorySection';
 import VideoSeriesSection from '@/components/platform/VideoSeriesSection';
 import ChannelPlannerTab from '@/components/platform/ChannelPlannerTab';
-import YouTubeAnalyticsTab from '@/components/platform/YouTubeAnalyticsTab';
+import ChannelAnalyticsTab from '@/components/platform/ChannelAnalyticsTab';
 import ChannelApiKeysTab from '@/components/platform/ChannelApiKeysTab';
 
 export const PLATFORM_LABEL: Record<PlatformType, string> = {
@@ -79,12 +79,12 @@ function PlatformTabs({ connection, type }: { connection: Connection; type: Plat
       label: type === 'youtube' ? 'Publish History' : 'Post History',
       content: <PostHistorySection connection={connection} />,
     },
-    ...(type === 'youtube'
+    ...(type === 'youtube' || type === 'facebook' || type === 'instagram'
       ? [
           {
             id: 'analytics',
             label: 'Analytics',
-            content: <YouTubeAnalyticsTab connection={connection} />,
+            content: <ChannelAnalyticsTab connection={connection} type={type} />,
           },
         ]
       : []),

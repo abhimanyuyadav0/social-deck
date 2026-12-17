@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiUploadWithProgress } from '@/api/client';
 
 export type Platform = {
@@ -57,6 +57,7 @@ export type SocialPost = {
     error?: string;
   }>;
   source?: string;
+  clientRef?: string;
   createdAt: string;
 };
 
@@ -1078,40 +1079,53 @@ export type YouTubeStudioPost = {
     publishedAt?: string;
   }>;
   source?: string;
+  clientRef?: string;
   createdAt: string;
   updatedAt: string;
 };
 
 export type ChannelStudioPost = YouTubeStudioPost;
 
-export type YouTubeAnalyticsVideo = {
-  videoId: string;
+export type ChannelAnalyticsItem = {
+  id?: string;
+  videoId?: string;
+  postId?: string | null;
+  seriesId?: string | null;
   title: string;
-  thumbnailUrl: string | null;
+  thumbnailUrl?: string | null;
   publishedAt: string | null;
   privacyStatus: YouTubePrivacyStatus;
-  publishAt: string | null;
-  viewCount: number;
-  likeCount: number;
-  commentCount: number;
-  url: string;
-  studioUrl: string;
+  publishAt?: string | null;
+  mediaType?: string | null;
+  viewCount: number | null;
+  reachCount?: number | null;
+  likeCount: number | null;
+  commentCount: number | null;
+  shareCount?: number | null;
+  saveCount?: number | null;
+  unavailable?: string[];
+  error?: string;
+  url: string | null;
+  studioUrl?: string;
 };
 
-export type YouTubeAnalyticsData = {
+export type ChannelAnalyticsData = {
   channel: {
     id: string;
+    type?: string;
     name: string;
-    youtubeChannelId: string | null;
-    youtubeChannelTitle: string;
+    youtubeChannelId?: string | null;
+    youtubeChannelTitle?: string;
   };
+  since?: string;
+  warning?: string;
   summary: {
     totalViews: number;
     totalLikes: number;
     totalComments: number;
     videoCount: number;
   };
-  videos: YouTubeAnalyticsVideo[];
+  videos: ChannelAnalyticsItem[];
 };
 
 export type ChannelApiKey = {
@@ -1124,14 +1138,41 @@ export type ChannelApiKey = {
   createdAt: string;
 };
 
-export function useChannelPosts(connectionId: string, month?: string) {
+export function useChannelPosts(connectionId: string, month?: string, clientRef?: string) {
   return useQuery({
-    queryKey: ['social-deck', 'channel-posts', connectionId, month || 'all'],
-    queryFn: () =>
-      api<{ success: boolean; data: { posts: ChannelStudioPost[] } }>(
-        `/social-deck/connections/${connectionId}/posts${month ? `?month=${encodeURIComponent(month)}` : ''}`,
-      ),
+    queryKey: ['social-deck', 'channel-posts', connectionId, month || 'all', clientRef || ''],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (month) params.set('month', month);
+      if (clientRef?.trim()) params.set('clientRef', clientRef.trim());
+      const qs = params.toString();
+      return api<{ success: boolean; data: { posts: ChannelStudioPost[] } }>(
+        `/social-deck/connections/${connectionId}/posts${qs ? `?${qs}` : ''}`,
+      );
+    },
     enabled: !!connectionId,
+  });
+}
+
+export function useChannelPostsInfinite(
+  connectionId: string,
+  { clientRef, limit = 20, enabled = true }: { clientRef?: string; limit?: number; enabled?: boolean } = {},
+) {
+  return useInfiniteQuery({
+    queryKey: ['social-deck', 'channel-posts-page', connectionId, clientRef || '', limit],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ order: 'newest', limit: String(limit) });
+      if (pageParam) params.set('cursor', pageParam);
+      if (clientRef?.trim()) params.set('clientRef', clientRef.trim());
+      return api<{
+        success: boolean;
+        data: { posts: ChannelStudioPost[]; page: { nextCursor: string | null; hasMore: boolean } };
+      }>(`/social-deck/connections/${connectionId}/posts?${params.toString()}`);
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.data.page.hasMore ? lastPage.data.page.nextCursor : undefined,
+    enabled: !!connectionId && enabled,
   });
 }
 
@@ -1150,6 +1191,7 @@ export function useCreateChannelPost(connectionId: string) {
       scheduledAt?: string | null;
       publishAt?: string | null;
       publishNow?: boolean;
+      clientRef?: string;
       onProgress?: (pct: number) => void;
     }) => {
       if (input.file) {
@@ -1164,6 +1206,7 @@ export function useCreateChannelPost(connectionId: string) {
         if (input.scheduledAt) fd.append('scheduledAt', input.scheduledAt);
         if (input.publishAt) fd.append('publishAt', input.publishAt);
         if (input.publishNow) fd.append('publishNow', 'true');
+        if (input.clientRef?.trim()) fd.append('clientRef', input.clientRef.trim());
         return apiUploadWithProgress<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
           `/social-deck/connections/${connectionId}/posts`,
           fd,
@@ -1179,7 +1222,8 @@ export function useCreateChannelPost(connectionId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts-page', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
@@ -1203,6 +1247,7 @@ export function useUpdateChannelPost(connectionId: string) {
       markAsPosted?: boolean;
       externalUrl?: string;
       externalId?: string;
+      clientRef?: string;
       onProgress?: (pct: number) => void;
     }) => {
       const { postId, file, onProgress, ...body } = input;
@@ -1217,6 +1262,7 @@ export function useUpdateChannelPost(connectionId: string) {
         if (body.privacyStatus) fd.append('privacyStatus', body.privacyStatus);
         if (body.scheduledAt) fd.append('scheduledAt', body.scheduledAt);
         if (body.publishAt) fd.append('publishAt', body.publishAt);
+        if (body.clientRef !== undefined) fd.append('clientRef', body.clientRef);
         return apiUploadWithProgress<{ success: boolean; message: string; data: { post: ChannelStudioPost } }>(
           `/social-deck/connections/${connectionId}/posts/${postId}`,
           fd,
@@ -1232,7 +1278,8 @@ export function useUpdateChannelPost(connectionId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts-page', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
@@ -1248,6 +1295,7 @@ export function useDeleteChannelPost(connectionId: string) {
       ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts-page', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
@@ -1288,20 +1336,24 @@ export function usePublishChannelPost(connectionId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts', connectionId] });
-      qc.invalidateQueries({ queryKey: ['social-deck', 'youtube-analytics', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-posts-page', connectionId] });
+      qc.invalidateQueries({ queryKey: ['social-deck', 'channel-analytics', connectionId] });
       qc.invalidateQueries({ queryKey: keys.posts });
     },
   });
 }
 
-export function useYouTubeAnalytics(connectionId: string) {
+export function useChannelAnalytics(connectionId: string, type: string, days = 30) {
+  const isYouTube = type === 'youtube';
   return useQuery({
-    queryKey: ['social-deck', 'youtube-analytics', connectionId],
+    queryKey: ['social-deck', 'channel-analytics', connectionId, type, isYouTube ? 'all' : days],
     queryFn: () =>
-      api<{ success: boolean; data: YouTubeAnalyticsData }>(
-        `/social-deck/connections/${connectionId}/youtube/analytics`,
+      api<{ success: boolean; data: ChannelAnalyticsData }>(
+        isYouTube
+          ? `/social-deck/connections/${connectionId}/youtube/analytics`
+          : `/social-deck/connections/${connectionId}/analytics?days=${days}`,
       ),
-    enabled: !!connectionId,
+    enabled: !!connectionId && (isYouTube || type === 'facebook' || type === 'instagram'),
   });
 }
 
